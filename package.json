@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "test:pretty": "bun run scripts/bun-test-report.ts"
+  },
+  "dependencies": {
+    "node-unifi": "^2.5.1",
+    "zod": "^4.3.6"
+  }
+}
