@@ -1,9 +1,33 @@
 {
+  "name": "clawdbot-skill-unifi",
+  "version": "1.0.0",
+  "description": "UniFi Access & Network CLI skill for Clawdbot",
+  "author": "Vincent",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "clawdbot",
+    "skill",
+    "unifi",
+    "ubiquiti",
+    "access",
+    "network",
+    "door-access"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/user/clawdbot-skill-unifi"
+  },
   "scripts": {
-    "test:pretty": "bun run scripts/bun-test-report.ts"
+    "cli": "npx tsx cli.ts"
   },
   "dependencies": {
     "node-unifi": "^2.5.1",
-    "zod": "^4.3.6"
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
   }
 }
