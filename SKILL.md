@@ -80,6 +80,45 @@ npx tsx cli.ts access access_policy GET /api/v1/developer/access_policies
 
 # Get credentials (NFC cards, PINs)
 npx tsx cli.ts access credential GET /api/v1/developer/credentials
+
+# Fetch system logs
+npx tsx cli.ts access logs --query "topic=door.unlock"
+
+# Emergency status (all doors)
+npx tsx cli.ts access emergency get
+npx tsx cli.ts access emergency keep_unlock
+npx tsx cli.ts access emergency custom --seconds 3600
+npx tsx cli.ts access emergency custom --until 2025-01-01T00:00:00Z
+
+# Download visitor QR code (default: ./downloads/qr_<id>.png)
+npx tsx cli.ts access credential qr-download <qr-id> --out visitor_qr_code.png
+
+# Import third-party NFC cards (CSV: nfc_id,alias)
+npx tsx cli.ts access credential nfc-import /path/to/nfcs.csv
+
+# Access policy / holiday / schedule
+npx tsx cli.ts access policy list
+npx tsx cli.ts access policy create --body '{"name":"Policy","resource":[{"type":"door_group","id":"..."}]}' --schedule-name "Always Access"
+npx tsx cli.ts access policy update <id> --body '{"name":"Policy Updated"}'
+npx tsx cli.ts access policy delete <id>
+
+npx tsx cli.ts access policy schedule list
+npx tsx cli.ts access policy schedule create --body '{"name":"schedule-1","week_schedule":{"monday":[{"start_time":"10:00:00","end_time":"17:00:59"}]}}' --holiday-group-name "No Holidays"
+npx tsx cli.ts access policy schedule update <id> --body '{"holiday_group_id":"..."}'
+npx tsx cli.ts access policy schedule delete <id>
+
+npx tsx cli.ts access policy holiday list
+npx tsx cli.ts access policy holiday create --body '{"name":"Holiday Group","holidays":[{"name":"Holiday","start_time":"2023-08-25T00:00:00Z","end_time":"2023-08-26T00:00:00Z"}]}'
+npx tsx cli.ts access policy holiday update <id> --body '{...}'
+npx tsx cli.ts access policy holiday delete <id>
+
+# UniFi Identity
+npx tsx cli.ts access identity invite --body '{"emails":["a@example.com"]}'
+npx tsx cli.ts access identity resources --query "resource_type=wifi"
+npx tsx cli.ts access identity assign-user <user-id> --body '{"resource_ids":["..."]}'
+npx tsx cli.ts access identity list-user <user-id>
+npx tsx cli.ts access identity assign-group <group-id> --body '{"resource_ids":["..."]}'
+npx tsx cli.ts access identity list-group <group-id>
 ```
 
 ### Network API (Clients)
