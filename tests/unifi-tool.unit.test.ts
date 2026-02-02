@@ -2,28 +2,38 @@ import { describe, expect, test } from "bun:test";
 import { unifiTool } from "../unifi-tool";
 
 describe("unifi-tool (unit)", () => {
-  test("requires mac for block/unblock actions", () => {
-    const blocked = unifiTool.schema.safeParse({ action: "block_client" });
-    expect(blocked.success).toBeFalse();
-    if (!blocked.success) {
-      expect(blocked.error.issues[0]?.path).toEqual(["mac"]);
-    }
-
-    const unblocked = unifiTool.schema.safeParse({ action: "unblock_client" });
-    expect(unblocked.success).toBeFalse();
-    if (!unblocked.success) {
-      expect(unblocked.error.issues[0]?.path).toEqual(["mac"]);
-    }
+  test("accepts network request payload", () => {
+    const parsed = unifiTool.schema.parse({
+      product: "network",
+      method: "GET",
+      path: "/api/network/application-info",
+    });
+    expect(parsed.product).toBe("network");
   });
 
-  test("accepts list_clients without mac", () => {
-    const parsed = unifiTool.schema.parse({ action: "list_clients" });
-    expect(parsed).toEqual({ action: "list_clients" });
+  test("accepts protect request payload", () => {
+    const parsed = unifiTool.schema.parse({
+      product: "protect",
+      method: "GET",
+      path: "/proxy/protect/integration/v1/meta/info",
+    });
+    expect(parsed.product).toBe("protect");
   });
 
-  test("rejects unknown actions", () => {
+  test("rejects invalid product", () => {
     const result = unifiTool.schema.safeParse({
-      action: "reboot_client",
+      product: "invalid",
+      method: "GET",
+      path: "/api/network/application-info",
+    });
+    expect(result.success).toBeFalse();
+  });
+
+  test("rejects unknown method", () => {
+    const result = unifiTool.schema.safeParse({
+      product: "network",
+      method: "TRACE",
+      path: "/api/network/application-info",
     });
     expect(result.success).toBeFalse();
   });
