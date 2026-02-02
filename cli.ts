@@ -6,9 +6,8 @@
  * 
  * Usage:
  *   unifi access <action> <method> <path>  # Call Access API
- *   unifi network list                     # List online clients
- *   unifi network block <mac>              # Block a client
- *   unifi network unblock <mac>            # Unblock a client
+ *   unifi network api <method> <path>      # Call Network API
+ *   unifi site-manager api <method> <path> # Call Site Manager API
  */
 
 import { unifiTool } from "./unifi-tool.js";
@@ -25,10 +24,22 @@ interface UnifiConfig {
     token?: string;
   };
   unifi?: {
-    host?: string;
-    port?: number;
-    username?: string;
-    password?: string;
+    mode?: "local" | "cloud" | "auto";
+    local?: {
+      host?: string;
+      port?: number;
+      apikey?: string;
+      base_url?: string;
+      application_info_path?: string;
+      protect_application_info_path?: string;
+    };
+    cloud?: {
+      apikey?: string;
+      base_url?: string;
+      application_info_path?: string;
+      protect_application_info_path?: string;
+      console_id?: string;
+    };
   };
 }
 
@@ -63,17 +74,61 @@ function applyConfigToEnv(config: UnifiConfig) {
   
   // UniFi API (Network + Protect)
   if (config.unifi) {
-    if (config.unifi.host && !process.env.UNIFI_IP) {
-      process.env.UNIFI_IP = config.unifi.host;
+    if (config.unifi.mode && !process.env.UNIFI_MODE) {
+      process.env.UNIFI_MODE = config.unifi.mode;
     }
-    if (config.unifi.port && !process.env.UNIFI_PORT) {
-      process.env.UNIFI_PORT = String(config.unifi.port);
+    if (config.unifi.local) {
+      if (config.unifi.local.host && !process.env.UNIFI_LOCAL_HOST) {
+        process.env.UNIFI_LOCAL_HOST = config.unifi.local.host;
+      }
+      if (config.unifi.local.port && !process.env.UNIFI_LOCAL_PORT) {
+        process.env.UNIFI_LOCAL_PORT = String(config.unifi.local.port);
+      }
+      if (config.unifi.local.apikey && !process.env.UNIFI_LOCAL_API_KEY) {
+        process.env.UNIFI_LOCAL_API_KEY = config.unifi.local.apikey;
+      }
+      if (config.unifi.local.base_url && !process.env.UNIFI_LOCAL_BASE_URL) {
+        process.env.UNIFI_LOCAL_BASE_URL = config.unifi.local.base_url;
+      }
+      if (
+        config.unifi.local.application_info_path &&
+        !process.env.UNIFI_LOCAL_APP_INFO_PATH
+      ) {
+        process.env.UNIFI_LOCAL_APP_INFO_PATH =
+          config.unifi.local.application_info_path;
+      }
+      if (
+        config.unifi.local.protect_application_info_path &&
+        !process.env.UNIFI_LOCAL_PROTECT_APP_INFO_PATH
+      ) {
+        process.env.UNIFI_LOCAL_PROTECT_APP_INFO_PATH =
+          config.unifi.local.protect_application_info_path;
+      }
     }
-    if (config.unifi.username && !process.env.UNIFI_USER) {
-      process.env.UNIFI_USER = config.unifi.username;
-    }
-    if (config.unifi.password && !process.env.UNIFI_PASSWORD) {
-      process.env.UNIFI_PASSWORD = config.unifi.password;
+    if (config.unifi.cloud) {
+      if (config.unifi.cloud.apikey && !process.env.UNIFI_CLOUD_API_KEY) {
+        process.env.UNIFI_CLOUD_API_KEY = config.unifi.cloud.apikey;
+      }
+      if (config.unifi.cloud.base_url && !process.env.UNIFI_CLOUD_BASE_URL) {
+        process.env.UNIFI_CLOUD_BASE_URL = config.unifi.cloud.base_url;
+      }
+      if (
+        config.unifi.cloud.application_info_path &&
+        !process.env.UNIFI_CLOUD_APP_INFO_PATH
+      ) {
+        process.env.UNIFI_CLOUD_APP_INFO_PATH =
+          config.unifi.cloud.application_info_path;
+      }
+      if (
+        config.unifi.cloud.protect_application_info_path &&
+        !process.env.UNIFI_CLOUD_PROTECT_APP_INFO_PATH
+      ) {
+        process.env.UNIFI_CLOUD_PROTECT_APP_INFO_PATH =
+          config.unifi.cloud.protect_application_info_path;
+      }
+      if (config.unifi.cloud.console_id && !process.env.UNIFI_CLOUD_CONSOLE_ID) {
+        process.env.UNIFI_CLOUD_CONSOLE_ID = config.unifi.cloud.console_id;
+      }
     }
   }
 }
@@ -97,9 +152,14 @@ Usage:
   unifi access policy <list|get|create|update|delete> [id] [--body '{}'] [--schedule-id ID|--schedule-name NAME] [--resource type:id,...]
   unifi access policy schedule <list|get|create|update|delete> [id] [--body '{}'] [--holiday-group-id ID|--holiday-group-name NAME]
   unifi access policy holiday <list|get|create|update|delete> [id] [--body '{}']
-  unifi network list                      List online clients
-  unifi network block <mac>               Block a client by MAC
-  unifi network unblock <mac>             Unblock a client by MAC
+  unifi network api <method> <path> [--mode local|cloud|auto] [--query key=val] [--body '{}']
+                                         Call UniFi Network API
+  unifi protect api <method> <path> [--mode local|cloud|auto] [--query key=val] [--body '{}']
+                                         Call UniFi Protect API
+  unifi site-manager api <method> <path> [--query key=val] [--body '{}']
+                                         Call UniFi Site Manager API (cloud only)
+  unifi connector <console-id> <network|protect> <method> <path> [--console-id id] [--query key=val] [--body '{}']
+                                         Call Network/Protect via Cloud Connector
   unifi config                            Show config file path and status
   
 Access Actions:
@@ -127,7 +187,11 @@ Examples:
   unifi access policy create --body '{"name":"Policy","resource":[{"type":"door_group","id":"..."}]}' --schedule-name "Always Access"
   unifi access policy schedule list
   unifi access policy holiday list
-  unifi network list
+  unifi network api GET /proxy/network/integration/v1/info
+  unifi protect api GET /proxy/protect/integration/v1/meta/info
+  unifi site-manager api GET /v1/sites
+  unifi connector <console-id> network GET /network/integration/v1/sites
+  unifi connector <console-id> protect GET /protect/integration/v1/meta/info
 `);
 }
 
@@ -144,11 +208,20 @@ function printConfigStatus() {
     console.log("Access API: ❌ Not configured");
   }
   
-  if (config.unifi?.host && config.unifi?.username && config.unifi?.password) {
-    console.log("UniFi API (Network/Protect): ✅ Configured");
-    console.log(`  Host: ${config.unifi.host}:${config.unifi.port || 443}`);
+  if (config.unifi?.local?.apikey || config.unifi?.cloud?.apikey) {
+    console.log("UniFi API (Network/Site Manager): ✅ Configured");
+    if (config.unifi?.local?.apikey) {
+      console.log(
+        `  Local: ${config.unifi?.local?.base_url || config.unifi?.local?.host || "configured"}`
+      );
+    }
+    if (config.unifi?.cloud?.apikey) {
+      console.log(
+        `  Cloud: ${config.unifi?.cloud?.base_url || "configured"}`
+      );
+    }
   } else {
-    console.log("UniFi API (Network/Protect): ❌ Not configured");
+    console.log("UniFi API (Network/Site Manager): ❌ Not configured");
   }
 }
 
@@ -313,41 +386,146 @@ export async function runCli(args: string[]) {
     }
     
     if (subsystem === "network") {
-      const [action, mac] = rest;
-      
-      if (!action) {
-        console.error("Error: Missing action. Use: list, block, unblock");
+      const { flags, positional } = parseArgs(rest);
+      const [action, method, path] = positional;
+
+      if (action !== "api") {
+        console.error("Error: network requires 'api' action");
         process.exit(1);
       }
-      
-      let toolAction: "list_clients" | "block_client" | "unblock_client";
-      
-      switch (action) {
-        case "list":
-          toolAction = "list_clients";
-          break;
-        case "block":
-          if (!mac) {
-            console.error("Error: MAC address required for block");
-            process.exit(1);
-          }
-          toolAction = "block_client";
-          break;
-        case "unblock":
-          if (!mac) {
-            console.error("Error: MAC address required for unblock");
-            process.exit(1);
-          }
-          toolAction = "unblock_client";
-          break;
-        default:
-          console.error(`Error: Unknown action '${action}'. Use: list, block, unblock`);
-          process.exit(1);
+      if (!method || !path) {
+        console.error("Error: network api requires <method> <path>");
+        process.exit(1);
       }
-      
-      const result = await unifiTool.run({ action: toolAction, mac });
+      const mode = (flags.mode || process.env.UNIFI_MODE || "auto").toLowerCase();
+      if (!["local", "cloud", "auto"].includes(mode)) {
+        console.error("Error: --mode must be local|cloud|auto");
+        process.exit(1);
+      }
+      const body = parseJsonBody(flags.body);
+      let query: Record<string, string> | undefined;
+      if (flags.query) {
+        query = {};
+        for (const pair of flags.query.split("&")) {
+          const [k, v] = pair.split("=");
+          if (k) query[k] = v || "";
+        }
+      }
+
+      const result = await unifiTool.run({
+        product: "network",
+        method: method.toUpperCase() as any,
+        path,
+        query,
+        body,
+        mode: mode as any,
+      });
       console.log(result);
       
+    } else if (subsystem === "protect") {
+      const { flags, positional } = parseArgs(rest);
+      const [action, method, path] = positional;
+
+      if (action !== "api") {
+        console.error("Error: protect requires 'api' action");
+        process.exit(1);
+      }
+      if (!method || !path) {
+        console.error("Error: protect api requires <method> <path>");
+        process.exit(1);
+      }
+      const mode = (flags.mode || process.env.UNIFI_MODE || "auto").toLowerCase();
+      if (!["local", "cloud", "auto"].includes(mode)) {
+        console.error("Error: --mode must be local|cloud|auto");
+        process.exit(1);
+      }
+      const body = parseJsonBody(flags.body);
+      let query: Record<string, string> | undefined;
+      if (flags.query) {
+        query = {};
+        for (const pair of flags.query.split("&")) {
+          const [k, v] = pair.split("=");
+          if (k) query[k] = v || "";
+        }
+      }
+
+      const result = await unifiTool.run({
+        product: "protect",
+        method: method.toUpperCase() as any,
+        path,
+        query,
+        body,
+        mode: mode as any,
+      });
+      console.log(result);
+
+    } else if (subsystem === "site-manager") {
+      const { flags, positional } = parseArgs(rest);
+      const [action, method, path] = positional;
+      if (action !== "api") {
+        console.error("Error: site-manager requires 'api' action");
+        process.exit(1);
+      }
+      if (!method || !path) {
+        console.error("Error: site-manager api requires <method> <path>");
+        process.exit(1);
+      }
+      const body = parseJsonBody(flags.body);
+      let query: Record<string, string> | undefined;
+      if (flags.query) {
+        query = {};
+        for (const pair of flags.query.split("&")) {
+          const [k, v] = pair.split("=");
+          if (k) query[k] = v || "";
+        }
+      }
+
+      const result = await unifiTool.run({
+        product: "site_manager",
+        method: method.toUpperCase() as any,
+        path,
+        query,
+        body,
+        mode: "cloud",
+      });
+      console.log(result);
+    } else if (subsystem === "connector") {
+      const { flags, positional } = parseArgs(rest);
+      const [consoleIdArg, product, method, path] = positional;
+      const consoleId =
+        flags["console-id"] || consoleIdArg || process.env.UNIFI_CLOUD_CONSOLE_ID;
+      if (!consoleId || !product || !method || !path) {
+        console.error(
+          "Error: connector requires <console-id> <network|protect> <method> <path>"
+        );
+        process.exit(1);
+      }
+      if (product !== "network" && product !== "protect") {
+        console.error("Error: connector product must be network|protect");
+        process.exit(1);
+      }
+      const body = parseJsonBody(flags.body);
+      let query: Record<string, string> | undefined;
+      if (flags.query) {
+        query = {};
+        for (const pair of flags.query.split("&")) {
+          const [k, v] = pair.split("=");
+          if (k) query[k] = v || "";
+        }
+      }
+      const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+      const connectorPath = normalizedPath.startsWith("/proxy/")
+        ? `/v1/connector/consoles/${consoleId}${normalizedPath}`
+        : `/v1/connector/consoles/${consoleId}/proxy/${product}${normalizedPath}`;
+      const result = await unifiTool.run({
+        product: "site_manager",
+        method: method.toUpperCase() as any,
+        path: connectorPath,
+        query,
+        body,
+        mode: "cloud",
+      });
+      console.log(result);
     } else if (subsystem === "access") {
       const { flags, positional } = parseArgs(rest);
       const [action, method, path, extra] = positional;
@@ -765,7 +943,9 @@ export async function runCli(args: string[]) {
       console.log(result);
       
     } else {
-      console.error(`Error: Unknown subsystem '${subsystem}'. Use: access, network, config`);
+      console.error(
+        `Error: Unknown subsystem '${subsystem}'. Use: access, network, protect, site-manager, connector, config`
+      );
       process.exit(1);
     }
     

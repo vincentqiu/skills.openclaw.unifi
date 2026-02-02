@@ -5,9 +5,20 @@
     "token": "your-unifi-access-api-token"
   },
   "unifi": {
-    "host": "192.168.1.1",
-    "port": 443,
-    "username": "admin",
-    "password": "your-password"
+    "mode": "auto",
+    "local": {
+      "host": "192.168.1.1",
+      "port": 443,
+      "apikey": "your-local-api-key",
+      "application_info_path": "https://192.168.0.1/proxy/network/integration/v1/info",
+      "protect_application_info_path": "https://192.168.0.1/proxy/protect/integration/v1/meta/info"
+    },
+    "cloud": {
+      "apikey": "your-cloud-api-key",
+      "base_url": "https://api.ui.com",
+      "application_info_path": "https://api.ui.com/v1/connector/consoles/{consoleId}/proxy/network/integration/v1/info",
+      "protect_application_info_path": "https://api.ui.com/v1/connector/consoles/{consoleId}/proxy/protect/integration/v1/meta/info",
+      "console_id": "your-console-id"
+    }
   }
 }
