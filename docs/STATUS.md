@@ -6,7 +6,7 @@
 - Tests: site manager, network, protect integration passing (latest run).
 
 ## CLI additions
-- `access emergency` shortcuts with `--seconds/--ended-time/--until`.
+- `access emergency` shortcuts with `--lockdown/--evacuation`.
 - `access logs` and `access logs export`.
 - `access credential qr-download` (binary download to file).
 - `access credential nfc-import` (CSV upload with validation).

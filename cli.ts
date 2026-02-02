@@ -144,7 +144,7 @@ Config: ~/.config/unifi/config.json
 
 Usage:
   unifi access <action> <method> <path> [--query key=val] [--body '{}']
-  unifi access emergency <get|keep_lock|keep_unlock|lock_early|custom> [--seconds N|--ended-time EPOCH|--until ISO8601]
+  unifi access emergency <get|keep_lock|keep_unlock|lock_early|restore|custom> [--lockdown true|false --evacuation true|false]
   unifi access logs [export] [--query key=val]
   unifi access identity <invite|resources|assign-user|list-user|assign-group|list-group> [id] [--body '{}'] [--query key=val]
   unifi access credential qr-download <id> [--out file]
@@ -172,8 +172,8 @@ Examples:
   unifi access user GET /api/v1/developer/users
   unifi access emergency get
   unifi access emergency keep_unlock
-  unifi access emergency custom --seconds 3600
-  unifi access emergency custom --until 2025-01-01T00:00:00Z
+  unifi access emergency restore
+  unifi access emergency custom --lockdown true --evacuation false
   unifi access logs --query "topic=door.unlock"
   unifi access identity invite --body '{"emails":["a@example.com"]}'
   unifi access identity resources --query "resource_type=wifi"
@@ -549,41 +549,56 @@ export async function runCli(args: string[]) {
 
       if (action === "emergency") {
         const mode = (method || "").toLowerCase();
-        const validModes = ["get", "keep_lock", "keep_unlock", "lock_early", "custom"];
+        const validModes = [
+          "get",
+          "keep_lock",
+          "keep_unlock",
+          "lock_early",
+          "restore",
+          "custom",
+        ];
         if (!validModes.includes(mode)) {
           console.error(
-            "Error: emergency requires <get|keep_lock|keep_unlock|lock_early|custom>"
+            "Error: emergency requires <get|keep_lock|keep_unlock|lock_early|restore|custom>"
           );
           process.exit(1);
         }
 
         let emergencyBody: Record<string, unknown> | undefined;
         if (mode !== "get") {
-          emergencyBody = { type: mode };
-          if (flags["ended-time"]) {
-            const endedTime = Number(flags["ended-time"]);
-            if (!Number.isFinite(endedTime)) {
-              console.error("Error: --ended-time must be a number");
-              process.exit(1);
-            }
-            emergencyBody.ended_time = endedTime;
-          } else if (flags.until) {
-            const untilMs = Date.parse(flags.until);
-            if (Number.isNaN(untilMs)) {
-              console.error("Error: --until must be a valid ISO8601 timestamp");
-              process.exit(1);
-            }
-            emergencyBody.ended_time = Math.floor(untilMs / 1000);
-          } else if (flags.seconds) {
-            const seconds = Number(flags.seconds);
-            if (!Number.isFinite(seconds)) {
-              console.error("Error: --seconds must be a number");
-              process.exit(1);
-            }
-            emergencyBody.ended_time = Math.floor(Date.now() / 1000) + seconds;
+          if (mode === "keep_lock") {
+            emergencyBody = { lockdown: true, evacuation: false };
+          } else if (mode === "keep_unlock") {
+            emergencyBody = { lockdown: false, evacuation: true };
+          } else if (mode === "lock_early") {
+            emergencyBody = { lockdown: false, evacuation: false };
+          } else if (mode === "restore") {
+            emergencyBody = { lockdown: false, evacuation: false };
           } else if (mode === "custom") {
-            console.error("Error: custom requires --seconds or --ended-time");
-            process.exit(1);
+            const rawLockdown = flags.lockdown;
+            const rawEvacuation = flags.evacuation;
+            if (rawLockdown === undefined && rawEvacuation === undefined) {
+              console.error(
+                "Error: custom requires --lockdown and/or --evacuation"
+              );
+              process.exit(1);
+            }
+            const parseBool = (value: string, name: string) => {
+              if (value === "true") return true;
+              if (value === "false") return false;
+              console.error(`Error: --${name} must be true or false`);
+              process.exit(1);
+            };
+            emergencyBody = {
+              lockdown:
+                rawLockdown === undefined
+                  ? false
+                  : parseBool(rawLockdown, "lockdown"),
+              evacuation:
+                rawEvacuation === undefined
+                  ? false
+                  : parseBool(rawEvacuation, "evacuation"),
+            };
           }
         }
 
