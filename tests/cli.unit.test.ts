@@ -45,22 +45,35 @@ describe("cli (unit)", () => {
       action: "space",
       method: "PUT",
       path: "/api/v1/developer/doors/settings/emergency",
-      body: { type: "keep_unlock" },
+      body: { lockdown: false, evacuation: true },
     });
   });
 
-  test("emergency custom uses --until timestamp", async () => {
+  test("emergency custom uses explicit lockdown/evacuation flags", async () => {
     stubAccessRun();
     await runCli([
       "access",
       "emergency",
       "custom",
-      "--until",
-      "2025-01-01T00:00:00Z",
+      "--lockdown",
+      "true",
+      "--evacuation",
+      "false",
     ]);
     expect(captured?.body).toEqual({
-      type: "custom",
-      ended_time: 1735689600,
+      lockdown: true,
+      evacuation: false,
+    });
+  });
+
+  test("emergency restore maps to release state", async () => {
+    stubAccessRun();
+    await runCli(["access", "emergency", "restore"]);
+    expect(captured).toEqual({
+      action: "space",
+      method: "PUT",
+      path: "/api/v1/developer/doors/settings/emergency",
+      body: { lockdown: false, evacuation: false },
     });
   });
 

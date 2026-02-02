@@ -98,8 +98,8 @@ npx tsx cli.ts access logs --query "topic=door.unlock"
 # Emergency status (all doors)
 npx tsx cli.ts access emergency get
 npx tsx cli.ts access emergency keep_unlock
-npx tsx cli.ts access emergency custom --seconds 3600
-npx tsx cli.ts access emergency custom --until 2025-01-01T00:00:00Z
+npx tsx cli.ts access emergency restore
+npx tsx cli.ts access emergency custom --lockdown true --evacuation false
 
 # Download visitor QR code (default: ./downloads/qr_<id>.png)
 npx tsx cli.ts access credential qr-download <qr-id> --out visitor_qr_code.png
